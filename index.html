@@ -1,390 +1,432 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Kunochi Trainer - Konoha Adventure</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#172033">
+<title>Kunochi Trainer 2D — Konoha Adventure</title>
 <style>
+:root{--ink:#f7ecd8;--panel:#172033ee;--gold:#f4c77d;--line:#d9b47d;--pink:#e9a7c0}
 *{box-sizing:border-box}
-body{margin:0;background:#101326;color:white;font-family:Arial;overflow:hidden;touch-action:none}
-canvas{display:block;width:100vw;height:100dvh}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;color:var(--ink);font-family:system-ui,Arial,sans-serif;touch-action:none}
+canvas{display:block;width:100%;height:100%;image-rendering:auto}
+button{font:700 12px system-ui,Arial;color:#fff;background:linear-gradient(#39435d,#202940);border:1px solid #d7b783;border-radius:12px;padding:10px 12px;min-height:40px;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(1px);filter:brightness(1.2)}
+button:disabled{opacity:.4;cursor:not-allowed}
 #hud{position:fixed;inset:0;pointer-events:none}
-.panel{background:#17152be8;border:1px solid #d9b68b;border-radius:14px;padding:10px}
-#top{display:flex;justify-content:space-between;padding:12px;gap:8px}
-#stats{font-size:12px;width:180px}
-#quest{position:absolute;top:105px;left:12px;width:220px;font-size:12px}
-#bonds{position:absolute;top:12px;left:50%;transform:translateX(-50%);white-space:nowrap}
-#controls{position:absolute;bottom:18px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:end;pointer-events:auto}
-#pad{display:grid;grid-template-columns:52px 52px 52px;gap:4px}
-button{color:white;background:#201b36eF;border:1px solid #d5a6bd;border-radius:13px;padding:13px;font-weight:bold;touch-action:none}
-#pad button{height:48px;padding:0;font-size:20px}
-#actions{display:flex;gap:6px}
-#actions button{height:58px;width:65px;padding:4px;font-size:10px}
-#message{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);display:none;width:85%;max-width:430px;text-align:center;pointer-events:auto}
-#message button{margin:5px}
-#menu{position:fixed;inset:0;background:#090c1bdc;display:grid;place-items:center}
-#menu>div{width:90%;max-width:500px;background:#211c39;border:1px solid #e3b7a4;border-radius:20px;padding:25px;text-align:center}
-h1{color:#ffd9a0}
-@media(max-width:600px){#stats{width:135px;font-size:10px}#quest{top:95px;width:175px;font-size:10px}#bonds{font-size:10px}#actions button{width:53px;height:53px}}
+.panel{background:var(--panel);border:1px solid #d9b47d;border-radius:13px;box-shadow:0 5px 20px #0005;backdrop-filter:blur(5px)}
+#topbar{position:absolute;top:8px;left:8px;right:8px;display:flex;align-items:flex-start;justify-content:space-between;gap:7px}
+#stats{padding:8px 10px;width:194px;font-size:11px;line-height:1.5}
+#stats strong{color:var(--gold);letter-spacing:.5px}
+#meters{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;margin-top:3px}
+.meter{height:6px;background:#42495a;border-radius:8px;overflow:hidden;margin-top:2px}
+.meter i{display:block;height:100%;width:100%;background:#e36e75}
+.meter.chakra i{background:#68bde5}.meter.energy i{background:#e8c36d}.meter.xp i{background:#a8d47b}
+#daybox{padding:8px 10px;text-align:center;font-size:11px;min-width:105px}
+#daybox b{color:var(--gold);font-size:14px}
+#topbuttons{display:flex;gap:5px;pointer-events:auto}
+#missionbox{position:absolute;left:8px;top:142px;padding:8px 10px;width:220px;font-size:11px;line-height:1.35}
+#missionbox b{color:var(--gold)}
+#bondbox{position:absolute;right:8px;top:60px;padding:7px 9px;font-size:11px;text-align:right}
+#hint{position:absolute;left:50%;top:12%;transform:translateX(-50%);padding:7px 12px;font-size:12px;max-width:85%;text-align:center;display:none}
+#controls{position:absolute;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:auto}
+#pad{display:grid;grid-template-columns:46px 46px 46px;grid-template-rows:43px 43px 43px;gap:3px}
+#pad button{padding:0;min-height:0;font-size:20px;background:#202b43dd}
+#pad .empty{visibility:hidden}
+#actions{display:flex;gap:5px;align-items:flex-end}
+#actions button{width:58px;height:53px;padding:3px;font-size:10px}
+#actions button.primary{border-color:#f5cf86;background:linear-gradient(#73543a,#3b2e31)}
+#modal{position:fixed;inset:0;background:#070c18b8;display:none;place-items:center;padding:14px;z-index:5;pointer-events:auto}
+#modal.show{display:grid}
+#modalcard{width:min(520px,96vw);max-height:86dvh;overflow:auto;padding:18px;background:linear-gradient(145deg,#273149,#171d30);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 60px #0009}
+#modalcard h2{margin:0 0 8px;color:#ffdaa0;font-size:21px}
+#modalcard p{font-size:13px;line-height:1.5;color:#f1e6d4}
+#modalcard .choices{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+#modalcard .row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #ffffff20;font-size:12px}
+#modalcard .muted{color:#bac4d5;font-size:11px}
+#modalcard .close{float:right}
+#menu{position:fixed;inset:0;z-index:8;display:grid;place-items:center;padding:18px;background:linear-gradient(#111b2bdc,#111827ee),radial-gradient(ellipse at 50% 30%,#7289a4,#182235)}
+#menucard{width:min(520px,96vw);padding:25px 20px;text-align:center;background:#1d2940ee;border:1px solid #e2bd8c;border-radius:22px;box-shadow:0 20px 70px #0009}
+#menucard h1{margin:0;color:#ffdda5;font-size:clamp(28px,7vw,44px);letter-spacing:2px}
+#menucard h3{margin:6px 0 14px;color:#e9a7c0;letter-spacing:3px;font-size:12px}
+#menucard p{font-size:13px;line-height:1.5;color:#e8e0d3}
+#start{font-size:14px;padding:13px 22px;background:linear-gradient(#9a694b,#593d3a)}
+#rotate{display:none;position:fixed;inset:0;z-index:7;background:#101827;color:white;place-items:center;text-align:center;padding:25px}
+#toast{position:fixed;left:50%;bottom:125px;transform:translateX(-50%);background:#141d2eee;border:1px solid #e1bd84;border-radius:20px;padding:8px 14px;font-size:12px;display:none;z-index:9;pointer-events:none}
+@media(max-width:650px){
+ #stats{width:150px;font-size:9px;padding:6px 7px}
+ #missionbox{top:126px;width:165px;font-size:9px}
+ #bondbox{top:54px;font-size:9px}
+ #daybox{min-width:82px;padding:6px;font-size:9px}
+ #daybox b{font-size:12px}
+ #topbuttons{gap:3px;flex-wrap:wrap;justify-content:flex-end;max-width:145px}
+ #topbuttons button{font-size:9px;padding:7px 8px;min-height:32px}
+ #pad{grid-template-columns:40px 40px 40px;grid-template-rows:38px 38px 38px}
+ #actions{gap:3px}
+ #actions button{width:49px;height:47px;font-size:9px}
+ #controls{bottom:max(7px,env(safe-area-inset-bottom))}
+}
+@media(orientation:portrait) and (max-width:700px){
+ #rotate{display:grid}
+}
 </style>
 </head>
 <body>
-
-<canvas id="game"></canvas>
-
+<canvas id="game" aria-label="Kunochi Trainer game"></canvas>
 <div id="hud">
- <div id="top">
+ <div id="topbar">
   <div id="stats" class="panel">
-   🍃 NINJA LEVEL <span id="level">1</span>
-   <div>HP <span id="hp">100</span>/100</div>
-   <div>CHAKRA <span id="chakra">100</span>/100</div>
-   <div>XP <span id="xp">0</span></div>
+   <strong>🍃 NINJA LV. <span id="level">1</span></strong>
+   <div id="meters">
+    <div>HP <span id="hp">100</span>/100<div class="meter"><i id="hpbar"></i></div></div>
+    <div>CHAKRA <span id="chakra">100</span>/100<div class="meter chakra"><i id="chakrabar"></i></div></div>
+    <div>ENERGY <span id="energy">100</span>/100<div class="meter energy"><i id="energybar"></i></div></div>
+    <div>XP <span id="xp">0</span>/<span id="nextxp">100</span><div class="meter xp"><i id="xpbar"></i></div></div>
+   </div>
+   <div>💰 <b id="ryo">50</b> Ryo　⚔️ <span id="training">1</span> Training</div>
   </div>
-  <div id="bonds" class="panel">♡ FRIENDSHIP: <span id="bond">0</span></div>
-  <button id="journal">JOURNAL</button>
+  <div id="daybox" class="panel"><b id="day">DAY 1</b><div id="clock">08:00 AM</div><div id="weather">☀ Clear</div></div>
+  <div id="topbuttons">
+   <button id="journal">📖 Journal</button>
+   <button id="mapbtn">🗺 Map</button>
+   <button id="savebtn">💾 Save</button>
+  </div>
  </div>
- <div id="quest" class="panel">★ MISSION<br><span id="mission">Meet your friends in Konoha</span></div>
+ <div id="missionbox" class="panel"><b>★ ACTIVE MISSION</b><div id="mission">Meet your friends in Konoha</div><div class="muted" id="missionprogress">Talk to any friend (0/1)</div></div>
+ <div id="bondbox" class="panel">♡ BONDS<br><span id="bonds">Hina 0 · Saku 0 · Ino 0 · Tema 0</span></div>
+ <div id="hint" class="panel"></div>
  <div id="controls">
   <div id="pad">
-   <span></span><button data-key="up">▲</button><span></span>
+   <span class="empty"></span><button data-key="up">▲</button><span class="empty"></span>
    <button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button>
+   <span class="empty"></span><span class="empty"></span><span class="empty"></span>
   </div>
   <div id="actions">
-   <button id="talk">TALK</button>
-   <button id="skill">SKILL</button>
-   <button id="attack">ATTACK</button>
+   <button id="interact">TALK</button><button id="skill" class="primary">CHAKRA</button><button id="attack" class="primary">ATTACK</button>
   </div>
  </div>
- <div id="message" class="panel"></div>
 </div>
-
-<div id="menu">
- <div>
-  <h1>KUNOCHI TRAINER</h1>
-  <h3>KONOHA BONDS & BATTLES</h3>
-  <p>Explore the village, meet friends, complete missions and become a stronger ninja.</p>
-  <button id="start">START ADVENTURE</button>
- </div>
-</div>
-
+<div id="modal"><div id="modalcard"></div></div>
+<div id="menu"><div id="menucard">
+ <h1>KUNOCHI TRAINER 2D</h1><h3>KONOHA ADVENTURE</h3>
+ <p>Explore the Hidden Leaf Village, train your skills, take missions, collect Ryo and build lasting friendships.</p>
+ <p class="muted">Autosave is stored on this device. Landscape mode is recommended.</p>
+ <button id="start">START ADVENTURE</button>
+ <button id="continue" style="display:none">CONTINUE</button>
+ <button id="newgame">NEW GAME</button>
+ </div></div>
+<div id="rotate">📱<br><br>Please rotate your phone to landscape for the best game experience.</div>
+<div id="toast"></div>
 <script>
-const canvas=document.getElementById("game");
-const ctx=canvas.getContext("2d");
+"use strict";
 const $=id=>document.getElementById(id);
-
-let W=1280,H=720;
-let worldW=2400,worldH=1500;
-let camera={x:0,y:0};
-let keys={};
-let running=false;
-let player={x:1150,y:1050,hp:100,chakra:100,xp:0,level:1,speed:4};
-let friendship={};
-let mission="Meet your friends in Konoha";
-let kills=0;
-
-function resize(){
- canvas.width=innerWidth*devicePixelRatio;
- canvas.height=innerHeight*devicePixelRatio;
- W=canvas.width;H=canvas.height;
-}
-resize();
-addEventListener("resize",resize);
-
+const canvas=$("game"),ctx=canvas.getContext("2d");
+const VIEW={w:1280,h:720},WORLD={w:2600,h:1800};
+let scale=1,offsetX=0,offsetY=0,dpr=1,lastTime=0,toastTimer=0;
+const camera={x:0,y:0};
+const keys={};
+let running=false,modalOpen=false,saveTimer=0,worldTime=8*60;
+const names=["Hinata","Sakura","Ino","Temari"];
+const state={
+ x:1260,y:1110,hp:100,chakra:100,energy:100,xp:0,level:1,ryo:50,day:1,
+ training:1,trainingXP:0,kills:0,items:{rice:1,potion:1,scroll:0},
+ bonds:{Hinata:0,Sakura:0,Ino:0,Temari:0},
+ talked:{},flags:{metFriends:false,sakuraDay3:false,firstTraining:false,firstMission:false},
+ missionId:"meet",missionDone:{},journal:["Day 1: I arrived in Konoha. I should meet the others."],
+ facing:1,anim:0
+};
 const friends=[
- {name:"Hinata",x:1450,y:1000,color:"#aaa3cf",hair:"#29263e",text:"Hello! It is a beautiful day in Konoha. Shall we explore together?"},
- {name:"Sakura",x:1700,y:850,color:"#b94b70",hair:"#f18eae",text:"I have been practicing my medical ninja skills today!"},
- {name:"Ino",x:700,y:1150,color:"#75638e",hair:"#e7d29c",text:"Welcome! The flower shop is full of spring flowers."},
- {name:"Temari",x:2050,y:1050,color:"#728d76",hair:"#e2c27c",text:"Ready for a friendly training challenge?"}
+ {name:"Hinata",x:1500,y:1090,color:"#7b769c",hair:"#29283d",line:"Hello! It is a peaceful day in Konoha. Would you like to walk around together?",gift:"rice"},
+ {name:"Sakura",x:1850,y:900,color:"#b64e76",hair:"#ef9fba",line:"I have been practicing my medical ninja skills. Training takes patience!",gift:"potion"},
+ {name:"Ino",x:780,y:1190,color:"#79618c",hair:"#e6cf91",line:"The flower shop is full of fresh flowers today. Come by again!",gift:"rice"},
+ {name:"Temari",x:2200,y:1130,color:"#778e79",hair:"#d6b66f",line:"A little practice can make a big difference. Ready for a challenge?",gift:"scroll"}
 ];
-
 let enemies=[
- {x:450,y:450,hp:50,alive:true},
- {x:550,y:470,hp:50,alive:true},
- {x:650,y:430,hp:50,alive:true},
- {x:2100,y:500,hp:60,alive:true}
+ {x:440,y:480,hp:55,max:55,alive:true,respawn:0},
+ {x:560,y:510,hp:55,max:55,alive:true,respawn:0},
+ {x:680,y:465,hp:55,max:55,alive:true,respawn:0},
+ {x:2300,y:530,hp:70,max:70,alive:true,respawn:0}
 ];
-
-function rect(x,y,w,h,color){
- ctx.fillStyle=color;ctx.fillRect(x,y,w,h);
+const missions={
+ meet:{title:"Meet your friends in Konoha",goal:"Talk to any friend",target:1,reward:35,kind:"meet"},
+ train:{title:"A Ninja Never Stops Training",goal:"Complete one training session",target:1,reward:45,kind:"train"},
+ clones:{title:"Practice Makes Progress",goal:"Defeat 3 training clones",target:3,reward:60,kind:"kills"},
+ sakura:{title:"A Helping Hand",goal:"Talk to Sakura on Day 3",target:1,reward:75,kind:"sakura"}
+};
+function activeMission(){return missions[state.missionId]||missions.meet}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function resize(){
+ dpr=Math.min(devicePixelRatio||1,2);
+ const w=innerWidth,h=innerHeight;
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ canvas.style.width=w+"px";canvas.style.height=h+"px";
+ scale=Math.min(w/VIEW.w,h/VIEW.h);
+ offsetX=(w-VIEW.w*scale)/2;offsetY=(h-VIEW.h*scale)/2;
 }
-function circle(x,y,r,color){
- ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+addEventListener("resize",resize);resize();
+function toast(s){const el=$("toast");el.textContent=s;el.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display="none",1900)}
+function addJournal(s){state.journal.unshift("Day "+state.day+": "+s);state.journal=state.journal.slice(0,30)}
+function save(silent=false){
+ try{localStorage.setItem("kunochiTrainerSaveV3",JSON.stringify({state,worldTime,enemies:enemies.map(e=>({alive:e.alive,hp:e.hp}))}));if(!silent)toast("Game saved on this device.");}
+ catch(e){if(!silent)toast("Save unavailable in this browser.");}
 }
-function ellipse(x,y,rx,ry,color){
- ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.fill();
+function load(){
+ try{
+  const raw=localStorage.getItem("kunochiTrainerSaveV3");if(!raw)return false;
+  const data=JSON.parse(raw);if(!data||!data.state)return false;
+  Object.assign(state,data.state);worldTime=Number(data.worldTime)||480;
+  if(Array.isArray(data.enemies))data.enemies.forEach((v,i)=>{if(enemies[i]){enemies[i].alive=!!v.alive;enemies[i].hp=Number(v.hp)||enemies[i].max}});
+  return true;
+ }catch(e){return false}
 }
-
-function tree(x,y){
- rect(x-8,y-75,16,85,"#634631");
- for(let i=0;i<8;i++){
-  let a=i*Math.PI/4;
-  circle(x+Math.cos(a)*28,y-85+Math.sin(a)*20,34,
-  ["#f5a8c3","#e98db2","#f6c4d6"][i%3]);
- }
- circle(x,y-100,30,"#f8c2d6");
+function resetGame(){
+ localStorage.removeItem("kunochiTrainerSaveV3");location.reload();
 }
-
-function house(x,y,w,h,color){
- rect(x,y,w,h,color);
- ctx.beginPath();
- ctx.moveTo(x-20,y);
- ctx.lineTo(x+w/2,y-85);
- ctx.lineTo(x+w+20,y);
- ctx.fillStyle="#875d59";ctx.fill();
- rect(x+20,y+45,45,65,"#6e5050");
- rect(x+w-65,y+45,45,65,"#6e5050");
- rect(x+w/2-20,y+h-80,40,80,"#76503d");
+function updateHUD(){
+ $("level").textContent=state.level;$("hp").textContent=Math.ceil(state.hp);$("chakra").textContent=Math.floor(state.chakra);
+ $("energy").textContent=Math.floor(state.energy);$("xp").textContent=state.xp;$("nextxp").textContent=state.level*100;
+ $("ryo").textContent=state.ryo;$("training").textContent=state.training;$("day").textContent="DAY "+state.day;
+ let h=Math.floor(worldTime/60)%24,m=Math.floor(worldTime%60);$("clock").textContent=(h%12||12)+":"+String(m).padStart(2,"0")+" "+(h>=12?"PM":"AM");
+ $("hpbar").style.width=state.hp+"%";$("chakrabar").style.width=state.chakra+"%";$("energybar").style.width=state.energy+"%";
+ $("xpbar").style.width=(state.xp/(state.level*100)*100)+"%";
+ $("bonds").textContent="Hina "+state.bonds.Hinata+" · Saku "+state.bonds.Sakura+" · Ino "+state.bonds.Ino+" · Tema "+state.bonds.Temari;
+ $("mission").textContent=activeMission().title;
+ let p=missionProgress();$("missionprogress").textContent=activeMission().goal+" ("+p+"/"+activeMission().target+")";
 }
-
-function background(){
- let grad=ctx.createLinearGradient(0,0,0,H);
- grad.addColorStop(0,"#92b8d5");
- grad.addColorStop(1,"#f0c7b2");
- rect(0,0,W,H,"#86a77d");
- ctx.fillStyle=grad;
- ctx.fillRect(0,0,W,H*.48);
-
- // Distant mountains
- for(let i=0;i<8;i++){
-  ctx.beginPath();
-  ctx.moveTo(i*360-100, H*.48);
-  ctx.lineTo(i*360+100,H*.12);
-  ctx.lineTo(i*360+300,H*.48);
-  ctx.fillStyle="#65758a";ctx.fill();
- }
-
- // Village ground
- rect(0,H*.48,W,H*.52,"#83a77b");
-
- // Main road
- rect(0,H*.68,W,H*.24,"#c9ad8d");
- rect(W*.45,0,W*.15,H,"#c9ad8d");
-
- // Houses
- house(100,260,260,210,"#e7cba8");
- house(500,300,330,190,"#ecd6b7");
- house(950,250,300,230,"#e9d0ae");
- house(1500,280,300,210,"#ead4b4");
- house(1950,260,300,230,"#e8c9a9");
-
- // Cherry blossom trees
- for(let i=0;i<18;i++){
-  tree((i*167+80)%worldW,600+(i*97)%800);
- }
-
- // Lamps
- for(let i=0;i<10;i++){
-  let x=i*260+80;
-  rect(x,600,7,80,"#594536");
-  circle(x+3,600,13,"#ffe6a1");
+function missionProgress(){
+ const m=activeMission();
+ if(m.kind==="meet")return state.flags.metFriends?1:0;
+ if(m.kind==="train")return state.flags.firstTraining?1:0;
+ if(m.kind==="kills")return state.kills;
+ if(m.kind==="sakura")return state.flags.sakuraDay3?1:0;
+ return 0;
+}
+function checkMission(){
+ const m=activeMission();if(state.missionDone[state.missionId])return;
+ if(missionProgress()>=m.target){
+  state.missionDone[state.missionId]=true;state.ryo+=m.reward;state.xp+=25;addJournal("Completed: "+m.title+". Earned "+m.reward+" Ryo.");
+  toast("Mission complete! +"+m.reward+" Ryo · +25 XP");levelCheck();
+  const order=["meet","train","clones","sakura"],idx=order.indexOf(state.missionId);
+  if(idx>=0&&idx<order.length-1)state.missionId=order[idx+1];
+  else state.missionId="sakura";
+  updateHUD();save(true);
  }
 }
-
-function character(x,y,color,hair,name,isPlayer=false){
- ellipse(x,y,24,8,"#30412e88");
-
- // Legs
- rect(x-15,y-43,12,40,"#33394f");
- rect(x+3,y-43,12,40,"#33394f");
-
- // Clothes
- rect(x-22,y-100,44,58,color);
-
- // Arms
- rect(x-30,y-93,9,42,"#e6bda7");
- rect(x+21,y-93,9,42,"#e6bda7");
-
- // Head
- circle(x,y-119,22,"#edc2aa");
-
- // Hair
- circle(x,y-137,24,hair);
- ctx.beginPath();
- ctx.moveTo(x-22,y-135);
- ctx.lineTo(x-19,y-158);
- ctx.lineTo(x+20,y-155);
- ctx.lineTo(x+23,y-126);
- ctx.lineTo(x+8,y-139);
- ctx.lineTo(x,y-125);
- ctx.lineTo(x-10,y-139);
- ctx.fillStyle=hair;ctx.fill();
-
- // Eyes
- circle(x-8,y-120,3,"#29324a");
- circle(x+8,y-120,3,"#29324a");
- rect(x-5,y-108,10,2,"#9b5a63");
-
- ctx.fillStyle="white";
- ctx.font="bold 14px Arial";
- ctx.textAlign="center";
- ctx.fillText(name,x,y-170);
+function levelCheck(){
+ while(state.xp>=state.level*100){state.xp-=state.level*100;state.level++;state.hp=100;state.chakra=100;state.energy=Math.min(100,state.energy+20);toast("Ninja Level Up! Level "+state.level)}
 }
-
-function draw(){
- ctx.setTransform(1,0,0,1,0,0);
- ctx.clearRect(0,0,W,H);
- let sx=W/1280,sy=H/720;
- ctx.setTransform(sx,0,0,sy,0,0);
-
- ctx.save();
- ctx.translate(-camera.x,-camera.y);
- background();
-
- friends.forEach(f=>{
-  character(f.x,f.y,f.color,f.hair,f.name);
- });
-
- enemies.forEach(e=>{
-  if(e.alive)character(e.x,e.y,"#45516a","#252c42","Clone");
- });
-
- character(player.x,player.y,"#273d65","#e5ae42","NINJA");
- ctx.restore();
+function openModal(title,body,buttons=[]){
+ modalOpen=true;$("modal").classList.add("show");
+ const card=$("modalcard");card.innerHTML="";
+ const close=document.createElement("button");close.className="close";close.textContent="✕";close.onclick=closeModal;card.append(close);
+ const h=document.createElement("h2");h.textContent=title;card.append(h);
+ const content=document.createElement("div");content.innerHTML=body;card.append(content);
+ const choices=document.createElement("div");choices.className="choices";card.append(choices);
+ buttons.forEach(b=>{const el=document.createElement("button");el.textContent=b.label;el.disabled=!!b.disabled;el.onclick=b.action;choices.append(el)});
+ const c=document.createElement("button");c.textContent="CLOSE";c.onclick=closeModal;choices.append(c);
 }
-
-function closest(list){
- let result=null,best=125;
- list.forEach(o=>{
-  let d=Math.hypot(o.x-player.x,o.y-player.y);
-  if(d<best){best=d;result=o;}
- });
- return result;
+function closeModal(){$("modal").classList.remove("show");modalOpen=false}
+function nearest(list,max=145){let best=null,d=max;for(const o of list){const n=dist(state,o);if(n<d){best=o;d=n}}return best}
+function friendTalk(f){
+ let first=!state.talked[f.name];state.talked[f.name]=true;
+ const bonus=first?10:3;state.bonds[f.name]=Math.min(100,(state.bonds[f.name]||0)+bonus);
+ state.flags.metFriends=true;
+ let extra="";
+ if(f.name==="Sakura"&&state.day>=3&&!state.flags.sakuraDay3){state.flags.sakuraDay3=true;extra="<p><b>Day 3 event:</b> Sakura asks you to help carry medical supplies to the training field. You agree to help, and she thanks you for being dependable.</p>";addJournal("Helped Sakura with medical supplies.");}
+ const gift=first?f.gift:null;
+ if(gift){state.items[gift]=(state.items[gift]||0)+1;extra+="<p>You received: "+itemName(gift)+".</p>";}
+ addJournal("Spent time talking with "+f.name+". Friendship +"+bonus+".");
+ openModal(f.name,f.line+extra,[
+  {label:"Ask about training",action:()=>{state.bonds[f.name]=Math.min(100,state.bonds[f.name]+2);closeModal();toast(f.name+" shared a training tip. Bond +2");updateHUD();save(true)}},
+  {label:"Say goodbye",action:closeModal}
+ ]);
+ checkMission();updateHUD();save(true);
 }
-
-function message(title,text,buttons=[]){
- let box=$("message");
- box.style.display="block";
- box.innerHTML="<h3>"+title+"</h3><p>"+text+"</p>";
- buttons.forEach(b=>{
-  let el=document.createElement("button");
-  el.textContent=b.text;
-  el.onclick=b.action;
-  box.append(el);
- });
- let close=document.createElement("button");
- close.textContent="CLOSE";
- close.onclick=()=>box.style.display="none";
- box.append(close);
-}
-
+function itemName(id){return ({rice:"Rice Ball",potion:"Healing Potion",scroll:"Secret Scroll"})[id]||id}
 function talk(){
- let f=closest(friends);
- if(!f){message("KONOHA","Move closer to a friend first.");return;}
- message(f.name,f.text,[
-  {text:"Talk and build friendship",action:()=>{
-   friendship[f.name]=(friendship[f.name]||0)+10;
-   updateHUD();
-   $("message").style.display="none";
-   message("Friendship +10","You had a nice conversation with "+f.name+".");
-  }}
+ const f=nearest(friends);if(f){friendTalk(f);return}
+ const e=nearest(enemies,155);if(e){openModal("Training Clone","A practice opponent is ready. Try your basic attack or chakra skill.",[{label:"Start practice",action:()=>{closeModal();toast("Training started. Use ATTACK or CHAKRA.")}}]);return}
+ openModal("Konoha","Move closer to a friend, training clone, or village location to interact.");
+}
+function doAttack(){
+ if(modalOpen)return;
+ const e=nearest(enemies,155);if(!e){toast("No training clone nearby.");return}
+ e.hp-=28;state.energy=Math.max(0,state.energy-2);
+ if(e.hp<=0){e.alive=false;state.kills++;state.xp+=30;state.ryo+=12;addJournal("Defeated a training clone. +30 XP, +12 Ryo.");toast("Clone defeated! +30 XP · +12 Ryo");levelCheck();checkMission();}
+ else toast("Good hit! Clone HP: "+e.hp);
+ updateHUD();save(true);
+}
+function doSkill(){
+ if(modalOpen)return;
+ if(state.chakra<25){toast("Not enough Chakra. Rest or wait to recover.");return}
+ state.chakra-=25;let hit=0;
+ enemies.forEach(e=>{if(e.alive&&dist(state,e)<220){e.hp-=48;hit++;if(e.hp<=0){e.alive=false;state.kills++;state.xp+=30;state.ryo+=12;addJournal("Defeated a training clone with Chakra.");}}});
+ if(hit){toast("Chakra burst hit "+hit+" clone(s)!");levelCheck();checkMission()}else toast("Chakra burst released. No clone in range.");
+ updateHUD();save(true);
+}
+function interactLocation(){
+ const spots=[{name:"Training Ground",x:550,y:620},{name:"Ichiraku Ramen",x:1270,y:500},{name:"Ninja Supply Shop",x:2020,y:680},{name:"Hokage Residence",x:1250,y:260},{name:"Home",x:1120,y:1400}];
+ return nearest(spots,130);
+}
+function interact(){
+ const f=nearest(friends);if(f){friendTalk(f);return}
+ const spot=interactLocation();
+ if(spot){
+  if(spot.name==="Training Ground")trainingMenu();
+  else if(spot.name==="Ninja Supply Shop")shopMenu();
+  else if(spot.name==="Ichiraku Ramen")openModal("Ichiraku Ramen","A warm meal restores your energy. A bowl costs 15 Ryo.",[{label:"Buy ramen · 15 Ryo",disabled:state.ryo<15,action:()=>{state.ryo-=15;state.energy=100;state.hp=Math.min(100,state.hp+10);closeModal();toast("Meal finished. Energy restored.");updateHUD();save(true)}}]);
+  else if(spot.name==="Home")sleepMenu();
+  else openModal(spot.name,"The village is peaceful today. Keep exploring and helping the people of Konoha.");
+  return;
+ }
+ talk();
+}
+function trainingMenu(){
+ openModal("Training Ground","Choose a practice session. Training uses Energy and grants Training XP.",[
+  {label:"Taijutsu · 15 Energy",disabled:state.energy<15,action:()=>doTraining("Taijutsu")},
+  {label:"Chakra control · 15 Energy",disabled:state.energy<15,action:()=>doTraining("Chakra control")},
+  {label:"Focus practice · 10 Energy",disabled:state.energy<10,action:()=>doTraining("Focus")}
  ]);
 }
-
-function attack(){
- let e=closest(enemies);
- if(!e){message("TRAINING","No training opponent nearby.");return;}
- e.hp-=25;
- if(e.hp<=0){
-  e.alive=false;kills++;
-  player.xp+=25;
-  mission=kills>=3?"Return to the village and celebrate!":"Defeat three training clones";
-  message("VICTORY","Training opponent defeated! +25 XP");
-  if(player.xp>=100){
-   player.xp-=100;player.level++;
-  }
- }else{
-  message("FIGHT","Good hit! Keep training.");
- }
- updateHUD();
+function doTraining(kind){
+ const cost=kind==="Focus"?10:15;state.energy-=cost;state.trainingXP+=35;
+ if(kind==="Chakra control")state.chakra=Math.min(100,state.chakra+18);
+ if(kind==="Taijutsu")state.hp=Math.min(100,state.hp+5);
+ while(state.trainingXP>=state.training*100){state.trainingXP-=state.training*100;state.training++;toast("Training rank increased to "+state.training+"!")}
+ state.xp+=20;state.flags.firstTraining=true;addJournal("Completed "+kind+" training.");levelCheck();checkMission();closeModal();updateHUD();save(true);toast(kind+" training complete! +20 XP");
 }
-
-function skill(){
- if(player.chakra<20){message("CHAKRA","Not enough chakra.");return;}
- player.chakra-=20;
- let hit=0;
- enemies.forEach(e=>{
-  if(e.alive&&Math.hypot(e.x-player.x,e.y-player.y)<190){
-   e.hp-=35;hit++;
-   if(e.hp<=0){e.alive=false;kills++;player.xp+=25;}
-  }
- });
- message("SPECIAL SKILL",hit?"Chakra attack hit "+hit+" opponent(s)!":"Chakra energy released!");
- updateHUD();
+function shopMenu(){
+ openModal("Ninja Supply Shop","Spend Ryo on useful supplies. Your items are saved with your progress.",[
+  {label:"Rice Ball · 12 Ryo",disabled:state.ryo<12,action:()=>buy("rice",12)},
+  {label:"Healing Potion · 25 Ryo",disabled:state.ryo<25,action:()=>buy("potion",25)},
+  {label:"Secret Scroll · 40 Ryo",disabled:state.ryo<40,action:()=>buy("scroll",40)}
+ ]);
 }
-
-function updateHUD(){
- $("level").textContent=player.level;
- $("hp").textContent=player.hp;
- $("chakra").textContent=player.chakra;
- $("xp").textContent=player.xp;
- $("bond").textContent=Object.values(friendship).reduce((a,b)=>a+b,0);
- $("mission").textContent=mission;
+function buy(item,cost){state.ryo-=cost;state.items[item]=(state.items[item]||0)+1;closeModal();toast(itemName(item)+" added to inventory.");updateHUD();save(true)}
+function inventoryMenu(){
+ const rows=Object.keys(state.items).map(k=>'<div class="row"><span>'+itemName(k)+'</span><b>'+state.items[k]+'</b></div>').join("");
+ openModal("Inventory",rows||"<p>Your bag is empty.</p>",[
+  {label:"Use Rice Ball",disabled:state.items.rice<1,action:()=>useItem("rice")},
+  {label:"Use Healing Potion",disabled:state.items.potion<1,action:()=>useItem("potion")},
+  {label:"Read Secret Scroll",disabled:state.items.scroll<1,action:()=>useItem("scroll")}
+ ]);
 }
-
-function update(){
- if(!running||$("message").style.display==="block")return;
-
+function useItem(id){
+ if(!state.items[id])return;
+ state.items[id]--;
+ if(id==="rice"){state.energy=Math.min(100,state.energy+30);toast("Rice Ball: +30 Energy")}
+ if(id==="potion"){state.hp=Math.min(100,state.hp+45);toast("Healing Potion: +45 HP")}
+ if(id==="scroll"){state.xp+=40;toast("Secret Scroll studied: +40 XP");levelCheck()}
+ closeModal();updateHUD();save(true);
+}
+function sleepMenu(){
+ openModal("Rest at Home","Sleep until the next morning. HP, Chakra and Energy will be restored. A new day begins.",[
+  {label:"Sleep until 8:00 AM",action:()=>{state.day++;worldTime=8*60;state.hp=100;state.chakra=100;state.energy=100;addJournal("Rested and began Day "+state.day+".");if(state.day>=3&&!state.flags.sakuraDay3)state.missionId="sakura";closeModal();updateHUD();save(true);toast("Good morning! Day "+state.day)}}
+ ]);
+}
+function journalMenu(){
+ const lines=state.journal.map(s=>"<div class='row'><span>"+escapeHTML(s)+"</span></div>").join("");
+ openModal("Shinobi Journal","<p><b>Mission:</b> "+activeMission().title+"</p><p><b>Clones defeated:</b> "+state.kills+" · <b>Training rank:</b> "+state.training+"</p><p><b>Items:</b> Rice "+state.items.rice+", Potion "+state.items.potion+", Scroll "+state.items.scroll+"</p><hr>"+lines,[
+  {label:"Inventory",action:inventoryMenu}
+ ]);
+}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function mapMenu(){
+ openModal("Konoha Village Map","<p>🏯 Hokage Residence — north village</p><p>🍜 Ichiraku Ramen — central road</p><p>🥋 Training Ground — west field</p><p>🛍 Ninja Supply Shop — east market</p><p>🏠 Your Home — south village</p><p class='muted'>Walk near a location and press TALK to use it.</p>");
+}
+function update(dt){
+ if(!running||modalOpen)return;
  let dx=0,dy=0;
- if(keys.left)dx--;
- if(keys.right)dx++;
- if(keys.up)dy--;
- if(keys.down)dy++;
-
- let length=Math.hypot(dx,dy)||1;
- player.x+=dx/length*4;
- player.y+=dy/length*4;
-
- player.x=Math.max(30,Math.min(worldW-30,player.x));
- player.y=Math.max(300,Math.min(worldH-30,player.y));
-
- player.chakra=Math.min(100,player.chakra+.025);
-
- camera.x=Math.max(0,Math.min(worldW-1280,player.x-640));
- camera.y=Math.max(0,Math.min(worldH-720,player.y-400));
-}
-
-function loop(){
- update();draw();
- requestAnimationFrame(loop);
-}
-
-document.querySelectorAll("[data-key]").forEach(b=>{
- let k=b.dataset.key;
- b.addEventListener("pointerdown",e=>{e.preventDefault();keys[k]=true;});
- ["pointerup","pointercancel","pointerleave"].forEach(ev=>
- b.addEventListener(ev,()=>keys[k]=false));
-});
-
-addEventListener("keydown",e=>{
- let map={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"};
- if(map[e.key])keys[map[e.key]]=true;
-});
-addEventListener("keyup",e=>{
- let map={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"};
- if(map[e.key])keys[map[e.key]]=false;
-});
-
-$("talk").onclick=talk;
-$("attack").onclick=attack;
-$("skill").onclick=skill;
-
-$("journal").onclick=()=>{
- message("SHINOBI JOURNAL",
- "Mission: "+mission+
- "<br>Level: "+player.level+
- "<br>Clones defeated: "+kills+
- "<br>Friendship points: "+Object.values(friendship).reduce((a,b)=>a+b,0));
-};
-
-$("start").onclick=()=>{
- running=true;
- $("menu").style.display="none";
- mission="Explore Konoha and meet your friends";
+ if(keys.left||keys.a)dx--;if(keys.right||keys.d)dx++;
+ if(keys.up||keys.w)dy--;if(keys.down||keys.s)dy++;
+ const len=Math.hypot(dx,dy)||1;
+ if(dx||dy){const speed=state.energy>0?190:105;state.x+=dx/len*speed*dt;state.y+=dy/len*speed*dt;state.facing=dx||state.facing;state.anim+=dt*9;state.energy=Math.max(0,state.energy-0.45*dt);}
+ state.x=clamp(state.x,35,WORLD.w-35);state.y=clamp(state.y,320,WORLD.h-40);
+ state.chakra=Math.min(100,state.chakra+1.4*dt);
+ worldTime+=dt*2.2;if(worldTime>=24*60)worldTime-=24*60;
+ enemies.forEach(e=>{if(!e.alive){e.respawn+=dt;if(e.respawn>35){e.alive=true;e.hp=e.max;e.respawn=0}}});
+ camera.x=clamp(state.x-VIEW.w/2,0,WORLD.w-VIEW.w);camera.y=clamp(state.y-VIEW.h/2,0,WORLD.h-VIEW.h);
+ saveTimer+=dt;if(saveTimer>20){saveTimer=0;save(true)}
  updateHUD();
-};
-
-requestAnimationFrame(loop);
+}
+function drawTree(x,y){
+ ctx.fillStyle="#674b3b";ctx.fillRect(x-8,y-55,16,65);
+ const colors=["#d98eaa","#e6a8bf","#f0bfd0"];for(let i=0;i<7;i++){let a=i*Math.PI*2/7;ctx.fillStyle=colors[i%3];ctx.beginPath();ctx.arc(x+Math.cos(a)*24,y-67+Math.sin(a)*14,25,0,Math.PI*2);ctx.fill()}
+ ctx.fillStyle="#f5c8d8";ctx.beginPath();ctx.arc(x,y-82,24,0,Math.PI*2);ctx.fill();
+}
+function drawHouse(x,y,w,h,wall,roof,label){
+ ctx.fillStyle="#0003";ctx.fillRect(x+8,y+12,w,h);
+ ctx.fillStyle=wall;ctx.fillRect(x,y,w,h);
+ ctx.fillStyle=roof;ctx.beginPath();ctx.moveTo(x-18,y+4);ctx.lineTo(x+w*.5,y-78);ctx.lineTo(x+w+18,y+4);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#5c4850";ctx.fillRect(x+22,y+35,48,56);ctx.fillRect(x+w-70,y+35,48,56);
+ ctx.fillStyle="#b78d64";ctx.fillRect(x+w/2-22,y+h-72,44,72);
+ ctx.fillStyle="#f4dfbd";ctx.font="bold 13px Arial";ctx.textAlign="center";ctx.fillText(label,x+w/2,y-88);
+}
+function drawWorld(){
+ ctx.fillStyle="#83a77b";ctx.fillRect(0,0,WORLD.w,WORLD.h);
+ // distant green areas and paths
+ for(let i=0;i<14;i++){ctx.fillStyle=i%2?"#789d72":"#8caf7d";ctx.fillRect(i*205,330,150,1450)}
+ ctx.fillStyle="#c8b08f";ctx.fillRect(0,770,WORLD.w,230);ctx.fillRect(1160,320,240,1480);
+ ctx.fillStyle="#b49a7c";ctx.fillRect(0,875,WORLD.w,9);ctx.fillRect(1274,320,10,1480);
+ // ponds
+ ctx.fillStyle="#6fa9b3";ctx.beginPath();ctx.ellipse(360,1330,170,95,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#a8d2d0";ctx.lineWidth=5;ctx.stroke();
+ // village houses
+ drawHouse(90,420,250,190,"#e8cfaa","#8b5b55","Tea House");
+ drawHouse(430,410,300,205,"#e8d6b8","#765b62","Training Hall");
+ drawHouse(880,390,280,200,"#e5cba7","#8b6556","Hokage Office");
+ drawHouse(1460,420,280,190,"#e8d5b4","#78595a","Flower Shop");
+ drawHouse(1900,410,300,205,"#e8cba8","#765b62","Supply Shop");
+ drawHouse(920,1450,260,190,"#dfc49e","#8b6556","Your Home");
+ drawHouse(1320,650,240,170,"#e9d7b9","#795e5d","Ichiraku");
+ // tree lines
+ for(let x=70;x<WORLD.w;x+=230){drawTree(x,710);drawTree(x+90,1170);drawTree(x+25,1570)}
+ // lanterns
+ for(let x=180;x<WORLD.w;x+=310){ctx.fillStyle="#5d493d";ctx.fillRect(x,730,7,90);ctx.fillStyle="#ffe5a1";ctx.beginPath();ctx.arc(x+3,728,12,0,Math.PI*2);ctx.fill()}
+ // rocks, shrubs
+ for(let i=0;i<28;i++){let x=(i*317+170)%WORLD.w,y=350+(i*197)%1350;ctx.fillStyle="#668b62";ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(x+12,y+2,10,0,Math.PI*2);ctx.fill()}
+}
+function drawPerson(x,y,color,hair,name,player=false){
+ const walk=Math.sin(state.anim+(player?0:1))*2;
+ ctx.fillStyle="#263c2c66";ctx.beginPath();ctx.ellipse(x,y-2,25,9,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#30364a";ctx.fillRect(x-14,y-43+walk,11,40);ctx.fillRect(x+3,y-43-walk,11,40);
+ ctx.fillStyle=color;ctx.fillRect(x-22,y-99,44,58);
+ ctx.fillStyle="#d9aa94";ctx.fillRect(x-29,y-91,8,37);ctx.fillRect(x+21,y-91,8,37);
+ ctx.fillStyle="#efc6ad";ctx.beginPath();ctx.arc(x,y-119,21,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=hair;ctx.beginPath();ctx.arc(x,y-137,23,Math.PI,Math.PI*2);ctx.lineTo(x+22,y-119);ctx.lineTo(x+8,y-132);ctx.lineTo(x,y-119);ctx.lineTo(x-11,y-132);ctx.lineTo(x-22,y-119);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#293249";ctx.fillRect(x-9,y-121,4,3);ctx.fillRect(x+5,y-121,4,3);
+ ctx.fillStyle="#f8f1e7";ctx.font="bold 13px Arial";ctx.textAlign="center";ctx.fillText(name,x,y-169);
+ if(player){ctx.fillStyle="#d9bd82";ctx.fillRect(x-12,y-151,24,5);ctx.fillStyle="#fff";ctx.font="10px Arial";ctx.fillText("◆",x,y-147)}
+}
+function draw(){
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,canvas.width/dpr,canvas.height/dpr);
+ ctx.translate(offsetX,offsetY);ctx.scale(scale,scale);ctx.save();ctx.translate(-camera.x,-camera.y);
+ drawWorld();
+ // location markers
+ const spots=[{x:550,y:620,t:"TRAINING"},{x:1440,y:780,t:"RAMEN"},{x:2050,y:640,t:"SHOP"},{x:1040,y:1400,t:"HOME"}];
+ ctx.font="bold 12px Arial";ctx.textAlign="center";spots.forEach(s=>{ctx.fillStyle="#172033cc";ctx.fillRect(s.x-42,s.y-195,84,20);ctx.fillStyle="#ffe2a8";ctx.fillText(s.t,s.x,s.y-181)});
+ friends.forEach(f=>drawPerson(f.x,f.y,f.color,f.hair,f.name));
+ enemies.forEach(e=>{if(e.alive){drawPerson(e.x,e.y,"#48546c","#252d43","Training Clone");ctx.fillStyle="#301c2b";ctx.fillRect(e.x-22,e.y-183,44,5);ctx.fillStyle="#e36e75";ctx.fillRect(e.x-22,e.y-183,44*e.hp/e.max,5)}});
+ drawPerson(state.x,state.y,"#293f69","#d9a447","YOU",true);
+ ctx.restore();
+}
+function frame(t){const dt=Math.min((t-lastTime)/1000||0,0.04);lastTime=t;update(dt);draw();requestAnimationFrame(frame)}
+document.querySelectorAll("[data-key]").forEach(b=>{
+ const k=b.dataset.key;
+ b.addEventListener("pointerdown",e=>{e.preventDefault();keys[k]=true;b.setPointerCapture?.(e.pointerId)});
+ ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));
+});
+addEventListener("keydown",e=>{const map={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"};if(map[e.key]){keys[map[e.key]]=true;e.preventDefault()}});
+addEventListener("keyup",e=>{const map={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"};if(map[e.key])keys[map[e.key]]=false});
+addEventListener("blur",()=>Object.keys(keys).forEach(k=>keys[k]=false));
+$("start").onclick=()=>{$("menu").style.display="none";running=true;addJournal("Started exploring Konoha.");updateHUD();save(true)};
+$("continue").onclick=()=>{$("menu").style.display="none";running=true;updateHUD()};
+$("newgame").onclick=()=>{if(confirm("Start a new game? Your saved progress on this device will be replaced."))resetGame()};
+$("interact").onclick=interact;$("attack").onclick=doAttack;$("skill").onclick=doSkill;
+$("journal").onclick=journalMenu;$("mapbtn").onclick=mapMenu;$("savebtn").onclick=()=>save(false);
+let hasSave=load();if(hasSave){$("continue").style.display="inline-block";$("start").textContent="NEW ADVENTURE"}
+updateHUD();requestAnimationFrame(frame);
 </script>
 </body>
 </html>
